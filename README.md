@@ -1,40 +1,206 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+# 🚀 Binance 合约交易分析平台
 
-## Getting Started
+一个强大的 Web 端交易分析工具，帮助你复盘 Binance USDT 合约的历史交易。
 
-First, run the development server:
+## 功能特点
+
+### 🔐 安全的 API 密钥管理
+- API 密钥使用 AES-256 加密存储在本地浏览器中
+- 仅支持只读权限（Read-Only API）
+- 服务端不存储任何凭证信息
+
+### 📊 完整的交易统计
+- **基础指标**：总交易数、胜率、总盈亏、盈利因子
+- **风险指标**：最大回撤、连续盈利/亏损次数
+- **收益分析**：赢的交易、亏的交易、平均盈利/亏损
+- **评分**：Sharpe Ratio、交易周期天数
+
+### 📈 交互式图表
+- **资金曲线图**：实时显示账户资金变化
+- **每日盈亏柱状图**：按日期统计收益
+- **交易对表现排行**：Top 10 交易对性能对比
+
+### 🔍 灵活的交易明细查询
+- 按交易对、时间、盈亏排序筛选
+- 显示完整交易信息（价格、数量、费用、实现盈亏等）
+- 支持大数据集（超 50 条记录分页显示）
+
+## 快速开始
+
+### 前置要求
+- Node.js 18+ 
+- npm 或 yarn
+
+### 安装
+
+```bash
+cd binance-trading-analyzer
+npm install
+```
+
+### 运行开发服务器
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+打开浏览器访问 [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+### 构建生产版本
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+```bash
+npm run build
+npm start
+```
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+## 使用教程
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1️⃣ 生成 API 密钥
 
-## Learn More
+在 [Binance 账户设置](https://www.binance.com/en/account/api-management) 创建新的 API 密钥：
 
-To learn more about Next.js, take a look at the following resources:
+**必要权限：**
+- ✅ Read-Only（只读）
+- ✅ Futures（合约交易权限）
+- ❌ Enable Trading（禁用实时交易）
+- ❌ Enable Withdrawals（禁用提币）
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+**建议设置：**
+- IP 白名单：限制到你的 IP 地址
+- 请勿使用主账户，创建子账户更安全
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 2️⃣ 输入凭证
 
-## Deploy on Vercel
+1. 打开应用，在左侧面板输入 API Key 和 Secret
+2. 点击「保存凭证」
+3. 凭证会被加密存储在你的浏览器本地 IndexedDB
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 3️⃣ 同步交易数据
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+1. 点击「同步交易数据」按钮
+2. 应用会从 Binance 拉取你所有 USDT 合约交易记录
+3. 等待同步完成（通常 10-30 秒，取决于交易数量）
+
+### 4️⃣ 分析复盘
+
+- **仪表板**：查看关键的统计指标
+- **资金曲线**：观察账户增长或回撤情况
+- **交易明细**：深入分析单笔交易
+
+## 项目结构
+
+```
+src/
+├── lib/
+│   ├── store.ts              # Zustand 状态管理
+│   ├── binanceClient.ts      # Binance API 封装
+│   └── analytics.ts          # 分析引擎（统计、指标计算）
+├── components/
+│   ├── ApiKeyForm.tsx        # API 密钥输入表单
+│   ├── DataSyncPanel.tsx     # 数据同步控制
+│   ├── Dashboard.tsx         # 仪表板统计信息
+│   ├── TradeList.tsx         # 交易明细表格
+│   └── Charts.tsx            # ECharts 图表组件
+├── pages/
+│   ├── index.tsx             # 主页面
+│   ├── _app.tsx              # Next.js 应用入口
+│   └── api/
+│       └── fetch-trades.ts   # 交易数据 API 端点
+└── styles/
+    └── globals.css           # 全局样式
+
+```
+
+## 核心技术栈
+
+- **前端框架**：Next.js 16 + React 19 + TypeScript
+- **状态管理**：Zustand
+- **UI 组件**：Tailwind CSS
+- **图表库**：ECharts
+- **API 客户端**：ccxt（Binance 交互）
+- **加密**：crypto-js（本地存储加密）
+- **时间处理**：date-fns
+
+## 安全性说明 🔒
+
+### 数据安全
+- ✅ API 凭证仅存储在**客户端浏览器**中，采用 AES-256 加密
+- ✅ 所有 API 调用经过**服务端代理**，确保凭证不暴露
+- ✅ **不存储任何历史交易记录**到服务器
+- ✅ HTTPS 传输（部署时）
+
+### 最佳实践
+1. 始终使用**只读 API**（Never use trading/withdrawal permissions）
+2. 设置 **IP 白名单**（仅允许你的家庭/办公室 IP）
+3. 使用**子账户**而不是主账户
+4. 定期**轮换 API 密钥**
+5. 在公共 WiFi 上使用时谨慎
+
+## 性能优化
+
+- 🚀 **客户端计算**：所有分析都在浏览器中进行，无需往返服务器
+- 📦 **按需加载**：图表和表格采用虚拟化，只渲染可见部分
+- 💾 **缓存策略**：同步后的数据存储在 Zustand store 中
+- 🎯 **增量更新**：支持后续只拉取新交易记录
+
+## 扩展方向
+
+### 第二阶段
+- [ ] 策略标记和分类
+- [ ] 对标对比（vs BTC/ETH）
+- [ ] 异常交易告警
+- [ ] 多账户聚合
+- [ ] CSV 导出
+
+### 第三阶段
+- [ ] 参数回测
+- [ ] 实盘模拟
+- [ ] 社区功能
+- [ ] 移动端适配
+- [ ] 深度学习预测
+
+## 故障排除
+
+### 同步失败 - "API 密钥无效"
+- 检查 API Key 和 Secret 是否正确复制（含空格）
+- 确保启用了**合约交易权限**
+- 检查 IP 白名单设置
+
+### 图表不显示
+- 检查浏览器控制台（F12）是否有错误
+- 清除浏览器缓存重新加载
+- 确保已同步交易数据
+
+### 数据不完整
+- Binance API 可能有限制，最多拉取 1000 条最近交易
+- 建议定期同步保持数据最新
+
+## 常见问题
+
+**Q: 我的交易数据安全吗？**
+A: 完全安全。数据仅存储在你的浏览器中，我们不收集任何数据。
+
+**Q: 支持其他交易所吗？**
+A: 当前仅支持 Binance USDT 永续合约。未来可能扩展到现货、期货等。
+
+**Q: 可以进行实时交易吗？**
+A: 不可以，这是一个纯分析工具。请使用 Binance 官方应用进行交易。
+
+**Q: 离线可以使用吗？**
+A: 可以。首次同步后，数据存储在本地，可以离线查看。再次同步时需要网络。
+
+## 贡献指南
+
+欢迎提交 Issue 和 Pull Request！
+
+## 许可证
+
+MIT
+
+## 声明 ⚠️
+
+本工具仅供学习和分析使用，不提供任何投资建议。使用本工具进行的交易分析和决策，用户需自行承担风险。
+
+---
+
+**Made with ❤️ for traders**

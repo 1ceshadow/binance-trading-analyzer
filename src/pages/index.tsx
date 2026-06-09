@@ -1,76 +1,133 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
+'use client';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { useEffect, useState } from 'react';
+import { useTradingStore } from '@/lib/store';
+import { Navigation } from '@/components/Navigation';
+import { ApiKeyForm } from '@/components/ApiKeyForm';
+import { DataSyncPanel } from '@/components/DataSyncPanel';
+import { ExportPanel } from '@/components/ExportPanel';
+import { KPIBar } from '@/components/KPIBar';
+import { EquityCurve, DailyPnLChart, SymbolPerformanceChart } from '@/components/Charts';
+import Link from 'next/link';
 
 export default function Home() {
+  const apiCredentials = useTradingStore((state) => state.apiCredentials);
+  const getStoredCredentials = useTradingStore((state) => state.getStoredCredentials);
+  const setApiCredentials = useTradingStore((state) => state.setApiCredentials);
+  const error = useTradingStore((state) => state.error);
+  const trades = useTradingStore((state) => state.trades);
+  const [showCharts, setShowCharts] = useState(false);
+
+  useEffect(() => {
+    const stored = getStoredCredentials();
+    if (stored) {
+      setApiCredentials(stored.apiKey, stored.apiSecret);
+    }
+  }, []);
+
+  const hasData = trades.length > 0;
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black`}
-    >
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the index.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs/pages/getting-started?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <div className="min-h-screen bg-slate-950">
+      <Navigation />
+
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        {error && (
+          <div className="bg-red-900 border border-red-700 text-red-100 px-4 py-3 rounded-lg flex items-center gap-2">
+            <span>⚠️</span>
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* 左侧：API 表单 */}
+          <div className="lg:col-span-1 space-y-4">
+            <ApiKeyForm />
+            {apiCredentials && <DataSyncPanel />}
+            {apiCredentials && <ExportPanel />}
+          </div>
+
+          {/* 右侧：主内容 */}
+          <div className="lg:col-span-3 space-y-6">
+            {/* 页面标题 */}
+            <div>
+              <h1 className="text-3xl font-bold text-slate-100">📊 交易仪表板</h1>
+              <p className="text-slate-400 mt-2">
+                {hasData
+                  ? `已同步 ${trades.length} 条交易记录`
+                  : '请先输入 API 凭证并同步数据'}
+              </p>
+            </div>
+
+            {/* 核心指标 */}
+            {hasData && <KPIBar />}
+
+            {/* 快速导航 */}
+            {hasData && (
+              <div className="grid grid-cols-4 gap-3">
+                <Link
+                  href="/positions"
+                  className="bg-slate-800 rounded-lg p-4 border border-slate-700 hover:border-blue-600 transition group"
+                >
+                  <div className="text-2xl mb-2">💼</div>
+                  <div className="font-semibold text-slate-100 group-hover:text-blue-300 text-sm">历史仓位</div>
+                  <div className="text-xs text-slate-500 mt-1">已平仓分析</div>
+                </Link>
+                <Link
+                  href="/trades"
+                  className="bg-slate-800 rounded-lg p-4 border border-slate-700 hover:border-blue-600 transition group"
+                >
+                  <div className="text-2xl mb-2">📝</div>
+                  <div className="font-semibold text-slate-100 group-hover:text-blue-300 text-sm">成交记录</div>
+                  <div className="text-xs text-slate-500 mt-1">详细明细表</div>
+                </Link>
+                <Link
+                  href="/performance"
+                  className="bg-slate-800 rounded-lg p-4 border border-slate-700 hover:border-blue-600 transition group"
+                >
+                  <div className="text-2xl mb-2">📈</div>
+                  <div className="font-semibold text-slate-100 group-hover:text-blue-300 text-sm">绩效分析</div>
+                  <div className="text-xs text-slate-500 mt-1">多维对标</div>
+                </Link>
+                <Link
+                  href="/analytics"
+                  className="bg-slate-800 rounded-lg p-4 border border-slate-700 hover:border-blue-600 transition group"
+                >
+                  <div className="text-2xl mb-2">🔍</div>
+                  <div className="font-semibold text-slate-100 group-hover:text-blue-300 text-sm">深度分析</div>
+                  <div className="text-xs text-slate-500 mt-1">热力图分析</div>
+                </Link>
+              </div>
+            )}
+
+            {/* 图表展开按钮 */}
+            {hasData && (
+              <button
+                onClick={() => setShowCharts(!showCharts)}
+                className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg py-3 font-medium transition-colors"
+              >
+                {showCharts ? '▼ 隐藏图表' : '▶ 显示详细图表'}
+              </button>
+            )}
+
+            {/* 图表区域 */}
+            {hasData && showCharts && (
+              <div className="space-y-6">
+                <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
+                  <EquityCurve />
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
+                    <DailyPnLChart />
+                  </div>
+                  <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
+                    <SymbolPerformanceChart />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </main>
     </div>
