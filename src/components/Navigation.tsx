@@ -9,10 +9,12 @@ const navItems = [
   { href: '/positions', label: '历史仓位', icon: '💼' },
   { href: '/trades', label: '成交记录', icon: '📝' },
   { href: '/performance', label: '绩效分析', icon: '📈' },
-  { href: '/strategy', label: '策略分析', icon: '🎯' },
   { href: '/riskmanagement', label: '风险管理', icon: '⚠️' },
   { href: '/timedistribution', label: '时间分析', icon: '⏰' },
   { href: '/analytics', label: '深度分析', icon: '🔍' },
+  { href: '/calendar', label: '热力图', icon: '📅' },
+  { href: '/reconciliation', label: '对账', icon: '💰' },
+  { href: '/settings', label: '设置', icon: '⚙️' },
 ];
 
 export function Navigation() {
@@ -66,7 +68,7 @@ function ApiStatus() {
   }
 
   if (trades.length === 0) {
-    return <div className="text-yellow-400 text-sm">已连接 · 等待数据</div>;
+    return <div className="text-yellow-400 text-sm">已连接</div>;
   }
 
   return (

@@ -39,16 +39,31 @@ export default function Home() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* 左侧：API 表单 */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* 左侧：数据同步和导出 */}
           <div className="lg:col-span-1 space-y-4">
-            <ApiKeyForm />
-            {apiCredentials && <DataSyncPanel />}
-            {apiCredentials && <ExportPanel />}
+            {!apiCredentials ? (
+              <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-6 text-center">
+                <div className="text-4xl mb-3">🔑</div>
+                <h2 className="text-lg font-semibold text-blue-100 mb-2">开始使用</h2>
+                <p className="text-sm text-blue-200 mb-4">请先前往设置页面输入 API 凭证</p>
+                <Link
+                  href="/settings"
+                  className="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded font-medium transition"
+                >
+                  ⚙️ 前往设置
+                </Link>
+              </div>
+            ) : (
+              <>
+                <DataSyncPanel />
+                <ExportPanel />
+              </>
+            )}
           </div>
 
           {/* 右侧：主内容 */}
-          <div className="lg:col-span-3 space-y-6">
+          <div className="lg:col-span-2 space-y-6">
             {/* 页面标题 */}
             <div>
               <h1 className="text-3xl font-bold text-slate-100">📊 交易仪表板</h1>

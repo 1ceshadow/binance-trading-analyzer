@@ -18,7 +18,7 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { apiKey, apiSecret } = req.body;
+  const { apiKey, apiSecret, daysBack } = req.body;
 
   if (!apiKey || !apiSecret) {
     return res.status(400).json({ error: 'API Key and Secret are required' });
@@ -33,11 +33,11 @@ export default async function handler(
     return res.status(400).json({ error: 'API Key and Secret cannot be empty' });
   }
 
-  // 设置 API 路由超时 (120 秒)，防止请求卡死
+  // 设置 API 路由超时 (300 秒 - 支持完整和大量数据同步)
   const timeoutPromise = new Promise((_, reject) =>
     setTimeout(
-      () => reject(new Error('Request timeout after 120 seconds')),
-      120000
+      () => reject(new Error('Request timeout after 300 seconds')),
+      300000
     )
   );
 
@@ -46,10 +46,13 @@ export default async function handler(
     const proxyUrl = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || 'http://127.0.0.1:10808';
     const client = new BinanceClient(apiKey.trim(), apiSecret.trim(), proxyUrl);
 
-    console.log('Fetching trades...');
+    console.log(`Fetching trades (daysBack: ${daysBack || 'all'})...`);
     // 使用 Promise.race 来实现超时控制
     const trades = await Promise.race([
-      client.fetchAllUsdmTrades(),
+      client.fetchAllUsdmTrades({
+        daysBack: daysBack ? parseInt(daysBack) : undefined,
+        onProgress: (message) => console.log(`[Progress] ${message}`),
+      }),
       timeoutPromise as Promise<any>,
     ]);
 

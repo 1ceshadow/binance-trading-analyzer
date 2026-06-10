@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import CryptoJS from 'crypto-js';
 import type { BinanceUserTrade } from './binanceClient';
+import { getTradeStorage } from './tradeStorage';
 
 interface ApiCredentials {
   apiKey: string;
@@ -14,12 +15,21 @@ export interface TradeTag {
   timestamp: number;
 }
 
+export interface CacheInfo {
+  lastSyncTime: number | null; // 最后同步时间戳（毫秒）
+  tradeCount: number; // 本地缓存交易总数
+  earliestDate: string | null; // 数据范围（ISO 字符串）
+  latestDate: string | null;
+  autoSyncIntervalMs: number; // 自动同步间隔（默认 1 小时）
+}
+
 interface TradingStore {
   apiCredentials: ApiCredentials | null;
   trades: BinanceUserTrade[];
   loading: boolean;
   error: string | null;
   tradeTags: Map<string, TradeTag>;
+  cacheInfo: CacheInfo; // 新增：缓存信息
 
   setApiCredentials: (apiKey: string, apiSecret: string) => void;
   clearApiCredentials: () => void;
@@ -33,6 +43,11 @@ interface TradingStore {
   getTradeTag: (tradeId: string) => TradeTag | undefined;
   loadTagsFromStorage: () => void;
   saveTagsToStorage: () => void;
+  // 新增：缓存相关方法
+  loadTradesFromCache: () => Promise<void>;
+  setCacheInfo: (info: Partial<CacheInfo>) => void;
+  setAutoSyncInterval: (intervalMs: number) => void;
+  updateCacheInfo: () => Promise<void>;
 }
 
 const ENCRYPTION_KEY = 'binance-trading-analyzer-secret'; // TODO: Use from env
@@ -44,6 +59,13 @@ export const useTradingStore = create<TradingStore>((set, get) => ({
   loading: false,
   error: null,
   tradeTags: new Map(),
+  cacheInfo: {
+    lastSyncTime: null,
+    tradeCount: 0,
+    earliestDate: null,
+    latestDate: null,
+    autoSyncIntervalMs: 3600000, // 默认 1 小时
+  },
 
   setApiCredentials: (apiKey: string, apiSecret: string) => {
     const encrypted = CryptoJS.AES.encrypt(
@@ -157,5 +179,64 @@ export const useTradingStore = create<TradingStore>((set, get) => ({
     } catch {
       console.error('Failed to save trade tags to storage');
     }
-  }
+  },
+
+  // 新增：从本地缓存加载交易到内存
+  loadTradesFromCache: async () => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      const storage = await getTradeStorage();
+      const trades = await storage.getTrades({ limit: 100000 });
+      set({ trades });
+      await get().updateCacheInfo();
+    } catch (error) {
+      console.error('[Store] Failed to load trades from cache:', error);
+    }
+  },
+
+  // 新增：更新缓存信息（统计信息）
+  setCacheInfo: (info: Partial<CacheInfo>) => {
+    const state = get();
+    set({
+      cacheInfo: {
+        ...state.cacheInfo,
+        ...info,
+      },
+    });
+  },
+
+  // 新增：设置自动同步间隔
+  setAutoSyncInterval: (intervalMs: number) => {
+    get().setCacheInfo({ autoSyncIntervalMs: intervalMs });
+  },
+
+  // 新增：更新缓存信息（从 IndexedDB 读取统计）
+  updateCacheInfo: async () => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      const storage = await getTradeStorage();
+      const [tradeCount, dateRange] = await Promise.all([
+        storage.getTradeCount(),
+        storage.getDateRange(),
+      ]);
+
+      const earliestDate = dateRange.earliest
+        ? new Date(dateRange.earliest).toISOString().split('T')[0]
+        : null;
+      const latestDate = dateRange.latest
+        ? new Date(dateRange.latest).toISOString().split('T')[0]
+        : null;
+
+      get().setCacheInfo({
+        tradeCount,
+        earliestDate,
+        latestDate,
+        lastSyncTime: Date.now(),
+      });
+    } catch (error) {
+      console.error('[Store] Failed to update cache info:', error);
+    }
+  },
 }));
